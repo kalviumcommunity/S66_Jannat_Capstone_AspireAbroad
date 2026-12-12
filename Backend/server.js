@@ -206,5 +206,5 @@ server.listen(PORT || 3000, async () => {
   } catch (error) {
     console.error("MongoDB Connection Error:", error);
   }
-  console.log(`Server listening on http://localhost:${PORT || 3000}`);
+  console.log(`Server listening on port ${PORT || 3000}`);
 });
