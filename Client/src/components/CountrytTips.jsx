@@ -1,82 +1,59 @@
-import { useState } from 'react';
-const accommodationsData = [/* ...your data... */];
+import React from 'react';
+import { CheckCircle2 } from 'lucide-react';
 
-// Tips data for each country
 const countryTips = {
   Canada: [
-    'Look for student housing near universities',
-    'Winter heating costs can be significant',
-    'Many apartments include utilities',
-    'Consider suburbs for better prices',
+    'Look for student housing near transit corridors',
+    'Budget for winter heating & utilities',
+    'Many condos include water & heating',
+    'Explore suburbs for 20–30% lower rent',
   ],
   Australia: [
-    'Shared housing is common in cities',
-    'Check for "bills included" options',
-    'Beach suburbs often have good transport',
-    'Leases typically 6–12 months',
+    'Shared housing is popular in Sydney & Melbourne',
+    'Look for "bills included" student suites',
+    'Check train/tram zones before signing',
+    'Standard leases run 6 to 12 months',
   ],
   UK: [
-    'London is significantly more expensive',
-    'Look for council tax band information',
-    'Houseshare is very common',
-    'Check transport links carefully',
+    'Central London commands higher deposits',
+    'Verify Council Tax exemption for full-time students',
+    'Flatshares & purpose-built halls are common',
+    'Check Zone 2–3 Tube links for best value',
   ],
   USA: [
-    'Prices vary dramatically by neighborhood',
-    'Many require credit checks',
-    'Utilities often not included',
-    'Short‑term leases available in many cities',
+    'Rent varies sharply by neighborhood & transit',
+    'Students can use co-signers or I-20 proof for credit checks',
+    'Confirm whether utilities & Wi-Fi are separate',
+    'Look for 9–12 month academic leases near campus',
   ],
 };
 
-const Tips = () => {
-  const [country, setCountry] = useState('');
-  const [city, setCity] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchResults, setSearchResults] = useState([]);
-  
-
-
-  // Determine tips to show:
-  const tipsToDisplay = country
-    ? { [country]: countryTips[country] }
-    : countryTips;
+const Tips = ({ selectedCountry }) => {
+  const tipsToDisplay =
+    selectedCountry && countryTips[selectedCountry]
+      ? { [selectedCountry]: countryTips[selectedCountry] }
+      : countryTips;
 
   return (
-    <div className=" bg-gray-50 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
-        {/* ...your search form & results as before... */}
-        {/* ====== Accommodation Tips Section ====== */}
-        <div>
-         
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {Object.entries(tipsToDisplay).map(([ctry, tips]) => (
-              <div
-                key={ctry}
-                className="p-4 border border-gray-300 rounded-lg bg-white"
-              >
-                <h3 className="font-semibold text-lg mb-3">{ctry} Housing</h3>
-                <ul className="space-y-2">
-                  {tips.map((tip, idx) => (
-                    <li key={idx} className="flex items-start">
-                      <svg
-                        className="h-5 w-5 text-indigo-500 flex-shrink-0 mt-1"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
-                      </svg>
-                      <span className="ml-2 text-gray-700">{tip}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {Object.entries(tipsToDisplay).map(([ctry, tips]) => (
+        <div
+          key={ctry}
+          className="p-5 border border-[#D4AF37]/30 rounded-2xl bg-[#FAF8F5]"
+        >
+          <h3 className="font-bold text-base text-[#0B1D3A] mb-3 font-editorial">
+            {ctry} Housing
+          </h3>
+          <ul className="space-y-2">
+            {tips.map((tip, idx) => (
+              <li key={idx} className="flex items-start gap-2 text-xs text-slate-700">
+                <CheckCircle2 className="w-4 h-4 text-[#D4AF37] shrink-0 mt-0.5" />
+                <span>{tip}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
-      </div>
+      ))}
     </div>
   );
 };

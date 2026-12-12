@@ -1,64 +1,55 @@
-import React, { useRef, useState } from 'react';
-// Import Swiper React components
+import React from 'react';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import image1 from "../assets/passport.webp"
+import image1 from '../assets/passport.webp';
+import ausBg from '../assets/AustraliaBackground.webp';
+import canBg from '../assets/CanadaBackground.webp';
+import ukBg from '../assets/UKBackground.webp';
+import usaBg from '../assets/USABackground.webp';
 
-// Import Swiper styles
 import 'swiper/css';
 import 'swiper/css/effect-coverflow';
 import 'swiper/css/pagination';
-
 import '../Design/Swiperimg.css';
 
-// import required modules
-import { EffectCoverflow, Pagination } from 'swiper/modules';
+import { EffectCoverflow, Pagination, Autoplay } from 'swiper/modules';
 
-const Swiperimg=()=>{
+const slides = [
+  { img: image1, title: 'Verified Passport & Visa Vault' },
+  { img: canBg, title: 'Canada Express Entry & Study' },
+  { img: ausBg, title: 'Australia Skilled Migration' },
+  { img: ukBg, title: 'UK Graduate & Work Routes' },
+  { img: usaBg, title: 'USA H-1B & Academic Visas' },
+];
+
+const Swiperimg = () => {
   return (
-    <>
-      <Swiper
-        effect={'coverflow'}
-        grabCursor={true}
-        centeredSlides={true}
-        slidesPerView={'auto'}
-        coverflowEffect={{
-          rotate: 50,
-          stretch: 0,
-          depth: 100,
-          modifier: 1,
-          slideShadows: false,
-        }}
-        pagination={true}
-        modules={[EffectCoverflow, Pagination]}
-        className="mySwiper"
-      >
-        <SwiperSlide>
-          <img src="https://demo.bravisthemes.com/immigway/wp-content/uploads/2023/10/Girl-and-world.jpg" />
+    <Swiper
+      effect="coverflow"
+      grabCursor
+      centeredSlides
+      slidesPerView="auto"
+      autoplay={{ delay: 2800, disableOnInteraction: false }}
+      coverflowEffect={{
+        rotate: 35,
+        stretch: 0,
+        depth: 100,
+        modifier: 1,
+        slideShadows: false,
+      }}
+      pagination={{ clickable: true }}
+      modules={[EffectCoverflow, Pagination, Autoplay]}
+      className="royal-swiper"
+    >
+      {slides.map((s, idx) => (
+        <SwiperSlide key={idx} className="relative">
+          <img src={s.img} alt={s.title} />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#071327]/90 via-transparent to-transparent flex items-end p-4">
+            <p className="text-xs font-bold tracking-wide text-[#F3D97D]">{s.title}</p>
+          </div>
         </SwiperSlide>
-        <SwiperSlide>
-          <img src="https://html.kodesolution.com/2024/visago-php/images/resource/country2-1.png" />
-        </SwiperSlide>
-        <SwiperSlide>
-          <img src="https://demo.bravisthemes.com/immigway/wp-content/uploads/2023/10/IELTS-Exam-Preparation-433x426.jpg" />
-        </SwiperSlide>
-        <SwiperSlide>
-          <img src={image1} />
-        </SwiperSlide>
-  
-        <SwiperSlide>
-          <img src="https://demo.bravisthemes.com/immigway/wp-content/uploads/2023/10/Hue_Saturation.png" />
-        </SwiperSlide>
-        <SwiperSlide>
-          <img src="https://html.kodesolution.com/2024/visago-php/images/resource/about1-1.jpg" />
-        </SwiperSlide>
-        {/* <SwiperSlide>
-          <img src="https://swiperjs.com/demos/images/nature-8.jpg" />
-        </SwiperSlide>
-        <SwiperSlide>
-          <img src="https://swiperjs.com/demos/images/nature-9.jpg" />
-        </SwiperSlide> */}
-      </Swiper>
-    </>
+      ))}
+    </Swiper>
   );
-}
-export default Swiperimg
+};
+
+export default Swiperimg;

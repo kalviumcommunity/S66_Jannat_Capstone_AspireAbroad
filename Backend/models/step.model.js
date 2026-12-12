@@ -19,6 +19,11 @@ const stepSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  status: {
+    type: String,
+    enum: ['pending', 'in_progress', 'completed'],
+    default: 'pending'
+  },
   order: {
     type: Number,
     required: true

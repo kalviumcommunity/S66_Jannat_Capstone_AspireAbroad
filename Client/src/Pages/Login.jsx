@@ -1,163 +1,152 @@
-import React, { useState , useEffect} from 'react';
+import React, { useState, useEffect } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import MainNav from '../components/MainNav';
-import stepIn from "../assets/stepIn.jpg"; 
 import Footer from '../components/Footer';
+import stepInImg from '../assets/stepIn.jpg';
+import { apiUrl } from '../config/api';
+import { Crown, ArrowRight, Lock, Mail } from 'lucide-react';
 
 const Login = () => {
-    const navigate = useNavigate();
-    useEffect(() => {
-        window.scrollTo(0, 0);
-      }, []);
-    const [input, setInput] = useState({ firstname: '', lastname: '', email: '', password: '' });
-    const handleInputChange = (e) => {
-        const { name, value } = e.target;
-        setInput({ ...input, [name]: value });
-    };
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        if (!input.firstname || !input.lastname || !input.email || !input.password) {
-            toast.error('All fields are required!');
-            return;
-        }
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(input.email)) {
-            toast.error('Please enter a valid email!');
-            return;
-        }
-        try {
-            const response = await fetch('https://jannat-aspireabroad.onrender.com/stepIn', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials:"include",
-                body: JSON.stringify(input),
-            });
-            const data = await response.json();
-            if (data.token) localStorage.setItem("Token", data.token);
-            if (data.userID) localStorage.setItem("userID", data.userID);
-            if (!response.ok) throw new Error(data.message || 'Signup failed!');
-            toast.success('Access Granted! Enjoy Your Experience.🎉');
-            setInput({ firstname: '', lastname: '', email: '', password: '' });
-            setTimeout(() => navigate('/'), 2000);
-        } catch (error) {
-            toast.error(error.message || 'Something went wrong. Please try again.');
-        }
-    };
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from;
 
-    return (
-        <>
-            <MainNav />
-            <h2 className='text-4xl font-bold text-[#003366] mt-25 mb-6 text-center '>
-            Welcome Back! StepIn to Continue
-                </h2>
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
-            {/* Centered Container */}
-            <div className="flex justify-center items-center h-150 px-4 ">
-            
+  const [input, setInput] = useState({ email: '', password: '' });
+  const [submitting, setSubmitting] = useState(false);
 
-                <motion.div 
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5 }}
-                    className="flex flex-col-reverse lg:flex-row  w-full max-w-4xl bg-white rounded-xl shadow-lg overflow-hidden mb-8 mt-7"
-                >
-                    {/* Form Section */}
-                    <div className="w-full lg:w-1/2 p-6 flex flex-col justify-center">
-                    <motion.div 
-    initial={{ opacity: 0, y: -10 }} 
-    animate={{ opacity: 1, y: 0 }} 
-    transition={{ delay: 0.1 }} 
-    className="text-center mb-6"
->
-    <h3 className="text-2xl font-semibold text-[#003366] relative inline-block pb-2 after:content-[''] after:absolute after:left-0 after:bottom-0 after:w-full after:h-[2px] after:bg-[#B52721]">
-        Enter your details to continue
-    </h3>
-</motion.div>
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setInput((prev) => ({ ...prev, [name]: value }));
+  };
 
-                    
-                        <form onSubmit={handleSubmit} className="space-y-3">
-                            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-                                <input
-                                    type="text"
-                                    name="firstname"
-                                    placeholder="First Name"
-                                    onChange={handleInputChange}
-                                    className="p-3 bg-gray-100 focus:outline-none rounded-lg w-full"
-                                    value={input.firstname}
-                                    required
-                                />
-                            </motion.div>
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!input.email || !input.password) {
+      toast.error('Email and password are required!');
+      return;
+    }
 
-                            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-                                <input
-                                    type="text"
-                                    name="lastname"
-                                    placeholder="Last Name"
-                                    onChange={handleInputChange}
-                                    className="p-3 bg-gray-100 focus:outline-none rounded-lg w-full"
-                                    value={input.lastname}
-                                    required
-                                />
-                            </motion.div>
+    try {
+      setSubmitting(true);
+      const response = await fetch(apiUrl('/stepIn'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(input),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Login failed!');
 
-                            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-                                <input
-                                    type="email"
-                                    name="email"
-                                    placeholder="Email"
-                                    onChange={handleInputChange}
-                                    className="p-3 bg-gray-100 focus:outline-none rounded-lg w-full"
-                                    value={input.email}
-                                    required
-                                />
-                            </motion.div>
+      if (data.token) localStorage.setItem('Token', data.token);
+      if (data.userID) localStorage.setItem('userID', data.userID);
 
-                            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
-                                <input
-                                    type="password"
-                                    name="password"
-                                    placeholder="Password"
-                                    onChange={handleInputChange}
-                                    className="p-3 bg-gray-100 focus:outline-none rounded-lg w-full"
-                                    value={input.password}
-                                    required
-                                />
-                            </motion.div>
+      toast.success('Access Granted! Opening your Visa Tracker...');
+      setTimeout(() => navigate(from || '/dashboard'), 1200);
+    } catch (error) {
+      toast.error(error.message || 'Something went wrong. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-                            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
-                                <button
-                                    type="submit"
-                                    className="bg-[#B52721] text-white p-3 w-full rounded-lg hover:bg-[#003366] transition duration-300 cursor-pointer"
-                                >
-                                    StepIn
-                                </button>
-                            </motion.div>
-                        </form>
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
+      <MainNav />
 
-                        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }} className="mt-3 text-center">
-                            <p className="text-sm text-gray-700">
-                                Don't have an account?{' '}
-                                <a href="/enroll" className="text-[#B52721] underline ">
-                                    Enroll
-                                </a>
-                            </p>
-                        </motion.div>
-                    </div>
+      <main className="flex-grow pt-28 pb-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.45 }}
+          className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-[#D4AF37]/40 overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+        >
+          {/* Left Form */}
+          <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-center">
+            <span className="inline-flex items-center gap-1.5 w-fit px-3 py-1 rounded-full bg-amber-50 border border-[#D4AF37]/40 text-[#0B1D3A] text-xs font-bold uppercase tracking-widest mb-4">
+              <Crown className="w-3.5 h-3.5 text-[#D4AF37]" /> Member Portal
+            </span>
+            <h2 className="text-3xl font-bold text-[#0B1D3A] mb-2">
+              Welcome Back. Step In.
+            </h2>
+            <p className="text-sm text-slate-500 mb-7">
+              Sign in with your registered email and password to access your live case tracker and document vault.
+            </p>
 
-                    {/* Image Section */}
-                    <div className="hidden lg:block h-150 w-2/4">
-                        <img src={stepIn} alt="Signup" className="w-full h-full object-cover" />
-                    </div>
-                </motion.div>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="Email Address"
+                  onChange={handleInputChange}
+                  value={input.email}
+                  className="pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl w-full text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                  required
+                />
+              </div>
+
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  name="password"
+                  placeholder="Password"
+                  onChange={handleInputChange}
+                  value={input.password}
+                  className="pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl w-full text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#9E1B24] to-[#B52721] text-white font-bold text-sm hover:brightness-110 transition flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? 'Verifying...' : 'Step In to Dashboard'}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+
+            <p className="mt-6 text-center text-sm text-slate-600">
+              New to AspireAbroad?{' '}
+              <Link to="/enroll" state={{ from }} className="text-[#0B1D3A] font-bold underline hover:text-[#9E1B24]">
+                Enroll Now
+              </Link>
+            </p>
+          </div>
+
+          {/* Right Visual */}
+          <div className="hidden lg:block lg:col-span-6 relative royal-gradient">
+            <img
+              src={stepInImg}
+              alt="Step In"
+              className="w-full h-full object-cover opacity-55"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#071327] via-[#0B1D3A]/30 to-transparent flex flex-col justify-end p-8 text-white">
+              <p className="text-xs uppercase tracking-[0.22em] text-[#F3D97D] font-bold mb-1">
+                Sovereign Access
+              </p>
+              <h3 className="text-2xl font-bold font-editorial">
+                Your Global Case File, Updated in Real Time.
+              </h3>
             </div>
+          </div>
+        </motion.div>
+      </main>
 
-            <ToastContainer position="top-right" style={{ top: '70px' }} autoClose={3000} />
-            <Footer />
-        </>
-    );
+      <ToastContainer position="top-right" style={{ top: '85px' }} autoClose={2500} />
+      <Footer />
+    </div>
+  );
 };
 
 export default Login;

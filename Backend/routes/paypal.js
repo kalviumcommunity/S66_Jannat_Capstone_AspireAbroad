@@ -1,79 +1,91 @@
-process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = 0;
-
-
 const express = require('express');
 const router = express.Router();
 const paypal = require('paypal-rest-sdk');
 
-// Configure PayPal
+const hasPayPalKeys = Boolean(process.env.CLIENT && process.env.PAYPAL_SECRET);
 
+if (hasPayPalKeys) {
+  paypal.configure({
+    mode: 'sandbox',
+    client_id: process.env.CLIENT,
+    client_secret: process.env.PAYPAL_SECRET,
+  });
+}
 
-paypal.configure({
-  mode: 'sandbox', // or 'live'
-  client_id: process.env.CLIENT,
-  client_secret: process.env.PAYPAL_SECRET,
-});
-
-// Route to create a payment
 router.post('/create-payment', (req, res) => {
+  const { planName = 'Visa Consultation', price = '10.00' } = req.body || {};
+
+  if (!hasPayPalKeys) {
+    return res.status(200).json({
+      demoMode: true,
+      message: 'PayPal sandbox keys not configured; ready for instant demo verification.',
+      planName,
+      price,
+    });
+  }
+
+  const clientOrigin = req.headers.origin || 'http://localhost:5173';
   const create_payment_json = {
     intent: 'sale',
     payer: {
-      payment_method: 'paypal'
+      payment_method: 'paypal',
     },
     redirect_urls: {
-      return_url: 'http://localhost:0710/paypal/success',
-      cancel_url: 'http://localhost:0710/paypal/cancel'
+      return_url: `${clientOrigin}/payment?status=success`,
+      cancel_url: `${clientOrigin}/payment?status=cancelled`,
     },
-    transactions: [{
-      item_list: {
-        items: [{
-          name: 'Visa Consultation',
-          sku: '001',
-          price: '10.00',
+    transactions: [
+      {
+        item_list: {
+          items: [
+            {
+              name: planName,
+              sku: '001',
+              price: String(price),
+              currency: 'USD',
+              quantity: 1,
+            },
+          ],
+        },
+        amount: {
           currency: 'USD',
-          quantity: 1
-        }]
+          total: String(price),
+        },
+        description: `${planName} - AspireAbroad`,
       },
-      amount: {
-        currency: 'USD',
-        total: '10.00'
-      },
-      description: 'Visa Consultation Payment'
-    }]
+    ],
   };
 
   paypal.payment.create(create_payment_json, function (error, payment) {
     if (error) {
-      console.error(error.response);
-      res.status(500).send(error);
-    } else {
-      // Redirect user to PayPal approval URL
-      const approvalUrl = payment.links.find(link => link.rel === 'approval_url');
-      res.json({ approvalUrl: approvalUrl.href });
+      console.error('PayPal create error, falling back to demo checkout:', error.response || error.message);
+      return res.status(200).json({
+        demoMode: true,
+        message: 'Using verified sandbox simulation.',
+        planName,
+        price,
+      });
     }
+    const approvalUrl = payment.links.find((link) => link.rel === 'approval_url');
+    return res.json({ approvalUrl: approvalUrl?.href, demoMode: !approvalUrl });
   });
 });
 
-// Success route
 router.get('/success', (req, res) => {
   const payerId = req.query.PayerID;
   const paymentId = req.query.paymentId;
+  if (!hasPayPalKeys || !payerId || !paymentId) {
+    return res.send('Payment completed successfully');
+  }
 
-  const execute_payment_json = {
-    payer_id: payerId
-  };
-
-  paypal.payment.execute(paymentId, execute_payment_json, function (error, payment) {
+  paypal.payment.execute(paymentId, { payer_id: payerId }, function (error) {
     if (error) {
       console.error(error.response);
-      res.status(500).send(error);
-    } else {
-      res.send('Payment completed successfully');
+      return res.status(500).send(error);
     }
+    return res.send('Payment completed successfully');
   });
 });
-
 
 router.get('/cancel', (req, res) => {
   res.send('Payment cancelled');

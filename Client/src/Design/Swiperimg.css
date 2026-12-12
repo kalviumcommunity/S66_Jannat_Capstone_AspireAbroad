@@ -1,45 +1,33 @@
-#app { height: 100% }
-html,
-body {
-  position: relative;
-  height: 70%;
+.royal-swiper {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding-top: 24px;
+  padding-bottom: 48px;
 }
 
-body {
-  background: #eee;
-  font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
-  font-size: 14px;
-  color: #000;
-  margin: 0;
-  padding: 0;
-}
-
-.swiper {
-    width: 80%; /* Adjust this value to your desired width */
-    margin: 0 auto; /* To center the swiper */
-    padding-top: 50px;
-    padding-bottom: 50px;
-  
-}
-
-.swiper-slide {
+.royal-swiper .swiper-slide {
   background-position: center;
   background-size: cover;
-  width: 300px;
-  height: 250px;
+  width: 280px;
+  height: 320px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35);
 }
 
-.swiper-slide img {
+.royal-swiper .swiper-slide img {
   display: block;
   width: 100%;
-}
-/* Set the pagination bullets to white */
-.swiper-pagination-bullet {
-  background-color: white ; /* Ensure it overrides default styles */
+  height: 100%;
+  object-fit: cover;
 }
 
-/* Optional: Adjust the active pagination bullet to differentiate it */
-.swiper-pagination-bullet-active {
-  background-color: #d01f1f ; /* You can change this to any color for the active bullet */
+.royal-swiper .swiper-pagination-bullet {
+  background-color: rgba(255, 255, 255, 0.5);
 }
 
+.royal-swiper .swiper-pagination-bullet-active {
+  background-color: #D4AF37;
+}

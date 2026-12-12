@@ -1,6 +1,6 @@
 const express = require('express');
 const mongoose = require('mongoose');
-require('dotenv').config({ path: './config/.env' });
+require('dotenv').config();
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const multer = require('multer');
@@ -38,6 +38,8 @@ const app = express();
 app.use(cors({
   origin: [
     "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5173",
     "https://jannat-aspireabroad.netlify.app",
     "https://resonant-kangaroo-7b36ee.netlify.app"
   ],
@@ -51,9 +53,9 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 app.use(cookieParser());
 
-
-
-
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', service: 'AspireAbroad API', timestamp: new Date().toISOString() });
+});
 
 app.use('/Australia', Australia);
 app.use('/Canada', Canada);
@@ -64,10 +66,6 @@ app.use('/', colleges);
 app.use('/', payment);
 app.use('/', blog);
 app.use('/', appointment);
-
-
-
-
 
 
 app.post('/upload-documents', authenticate, async (req, res) => {
@@ -113,13 +111,11 @@ app.put('/update-documents/:docId', authenticate, async (req, res) => {
       return res.status(400).json({ message: 'No data provided to update' });
     }
 
-    
     const document = await Document.findById(docId);
     if (!document) {
       return res.status(404).json({ message: 'Document not found' });
     }
 
-    
     if (files) {
       for (const docType in files) {
         const base64 = files[docType];
@@ -132,7 +128,6 @@ app.put('/update-documents/:docId', authenticate, async (req, res) => {
       }
     }
 
-    
     if (visaType) {
       document.visaType = visaType;
     }
@@ -149,7 +144,7 @@ app.put('/update-documents/:docId', authenticate, async (req, res) => {
 app.get('/user-documents/:userID', authenticate, async (req, res) => {
   try {
     const userId = req.params.userID;
-    const documents = await Document.find({ user: userId }).populate('user');
+    const documents = await Document.find({ user: userId }).populate('user', '-password');
     res.status(200).json({ documents });
   } catch (err) {
     console.error('Error fetching user documents:', err);
@@ -158,12 +153,13 @@ app.get('/user-documents/:userID', authenticate, async (req, res) => {
 });
 
 
-
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
     origin: [
       "http://localhost:5173",
+      "http://localhost:5174",
+      "http://127.0.0.1:5173",
       "https://jannat-aspireabroad.netlify.app",
       "https://resonant-kangaroo-7b36ee.netlify.app"
     ],
@@ -172,12 +168,40 @@ const io = new Server(server, {
   },
 });
 
+const getCounselorReply = (text = '') => {
+  const q = text.toLowerCase();
+  if (q.includes('ielts') || q.includes('pte') || q.includes('toefl') || q.includes('exam')) {
+    return 'For most Study & Skilled PR routes, we recommend IELTS 6.5+ (or PTE 58+) for study and CLB 9 / IELTS 8-7-7-7 for Express Entry PR. Try our interactive Exam Prep Studio at /preparation!';
+  }
+  if (q.includes('document') || q.includes('passport') || q.includes('sop') || q.includes('upload')) {
+    return 'You can securely upload and replace your Passport, SOP, Financial Proof, and transcripts anytime in your Document Vault (/profile), and track review milestones on your Dashboard.';
+  }
+  if (q.includes('fee') || q.includes('cost') || q.includes('pay') || q.includes('price')) {
+    return 'Consultation packages start at $10 USD via our Payment Portal (/payment). Completing payment automatically marks Step 2 on your Visa Tracker!';
+  }
+  if (q.includes('canada') || q.includes('australia') || q.includes('uk') || q.includes('usa') || q.includes('pr')) {
+    return 'We specialize in Australia, Canada, UK, and USA across Tourist, Study, Work, and Permanent Residency. Use the Eligibility & CRS Calculator on the Home page or book a 1-on-1 session at /appointment.';
+  }
+  return 'Thank you for reaching out to AspireAbroad Concierge! A senior immigration advisor has received your inquiry. Meanwhile, you can check your live milestones in /dashboard or book a consultation at /appointment.';
+};
 
-io.on('connection', socket => {
+io.on('connection', (socket) => {
   console.log('New client connected:', socket.id);
 
-  socket.on('send_message', data => {
-    io.emit('receive_message', data); 
+  socket.on('send_message', (data) => {
+    io.emit('receive_message', data);
+
+    if (data?.sender !== 'Counselor') {
+      setTimeout(() => {
+        io.emit('receive_message', {
+          sender: 'Counselor',
+          role: 'Senior Visa Advisor',
+          message: getCounselorReply(data?.message),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          topic: data?.topic || 'General',
+        });
+      }, 650);
+    }
   });
 
   socket.on('disconnect', () => {
@@ -185,15 +209,15 @@ io.on('connection', socket => {
   });
 });
 
+const seedDatabase = require('./seedData');
 
-server.listen(PORT, async () => {
+server.listen(PORT || 3000, async () => {
   try {
     await mongoose.connect(MongoURL);
     console.log("✅ Connected to MongoDB Database");
-
-
+    await seedDatabase();
   } catch (error) {
     console.error("MongoDB Connection Error:", error);
   }
-  console.log(`Server listening on http://localhost:${PORT}`);
+  console.log(`Server listening on http://localhost:${PORT || 3000}`);
 });

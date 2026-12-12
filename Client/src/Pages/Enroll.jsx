@@ -1,342 +1,283 @@
-import React, { useState,useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import MainNav from '../components/MainNav'; 
-import enroll from "../assets/enroll.jpg"; 
+import MainNav from '../components/MainNav';
 import Footer from '../components/Footer';
+import enrollImg from '../assets/enroll.jpg';
+import { apiUrl } from '../config/api';
+import { Crown, ShieldCheck, ArrowRight } from 'lucide-react';
 
 const Enroll = () => {
-    const navigate = useNavigate();
-    useEffect(() => {
-        window.scrollTo(0, 0);
-      }, []);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from;
 
-    const [input, setInput] = useState({
-        firstname: '',
-        lastname: '',
-        email: '',
-        phonenumber: '',
-        countryresidence: '',
-        destination: '',
-        visaType: '',
-        password: '',
-        termsAccepted: false,
-    });
-    const validDestinations = ['Australia', 'Canada', 'UK', 'USA']; 
-    const validVisaTypes = ['Tourist Visa', 'Study Visa', 'Work Visa', 'Permanent Residence'];
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
-    const handleInputChange = (e) => {
-        const { name, value, type, checked } = e.target;
-        setInput({
-            ...input,
-            [name]: type === 'checkbox' ? checked : value,
-        });
-    };
+  const [submitting, setSubmitting] = useState(false);
+  const [input, setInput] = useState({
+    firstname: '',
+    lastname: '',
+    email: '',
+    phonenumber: '',
+    countryresidence: '',
+    destination: '',
+    visaType: '',
+    password: '',
+    termsAccepted: false,
+  });
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+  const validDestinations = ['Australia', 'Canada', 'UK', 'USA'];
+  const validVisaTypes = ['Tourist Visa', 'Study Visa', 'Work Visa', 'Permanent Residence'];
 
-        if (!input.firstname || !input.lastname || !input.email || !input.phonenumber || !input.countryresidence || !input.destination || !input.visaType || !input.password) {
-            toast.error('All fields are required!');
-            return;
-        }
+  const handleInputChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setInput((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }));
+  };
 
-        const phoneRegex=/^\d{10}$/;
-        if(!phoneRegex.test(input.phonenumber)){
-            toast.error('Phone number must be 10 digits');
-            return
-        }
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (
+      !input.firstname ||
+      !input.lastname ||
+      !input.email ||
+      !input.phonenumber ||
+      !input.countryresidence ||
+      !input.destination ||
+      !input.visaType ||
+      !input.password
+    ) {
+      toast.error('All fields are required!');
+      return;
+    }
 
-        const emailRegex=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if(!emailRegex.test(input.email)){
-            toast.error('Please enter a valid email');
-            return
-        }
+    if (!/^\d{10}$/.test(input.phonenumber)) {
+      toast.error('Phone number must be 10 digits');
+      return;
+    }
 
-        
-        if (!validDestinations.includes(input.destination)) {
-            toast.error('Please select a valid destination');
-            return;
-        }
-        
-        if (!validVisaTypes.includes(input.visaType)) {
-            toast.error('Please select a valid visa type');
-            return;
-        }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) {
+      toast.error('Please enter a valid email');
+      return;
+    }
 
-        if (!input.termsAccepted) {
-            toast.error('You must agree to the terms and conditions');
-            return;
-        }
+    if (!input.termsAccepted) {
+      toast.error('You must agree to the terms and conditions');
+      return;
+    }
 
-        try {
-            const response = await fetch('https://jannat-aspireabroad.onrender.com/enroll', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(input),
-            });
+    try {
+      setSubmitting(true);
+      const response = await fetch(apiUrl('/enroll'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(input),
+      });
 
-            const data = await response.json();
-            console.log(data.newUser)
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || 'Enrollment failed!');
+      }
 
-            if (!response.ok) {
-                throw new Error(data.message || 'Signup failed!');
-            }else{
+      if (data.token) localStorage.setItem('Token', data.token);
+      if (data.userID) localStorage.setItem('userID', data.userID);
 
-            toast.success('Signup Successful! 🎉');
-            setInput({
-                firstname: '',
-                lastname: '',
-                email: '',
-                phonenumber: '',
-                countryresidence: '',
-                destination: '',
-                visaType: '',
-                password: '',
-                termsAccepted: false,
-            });
+      toast.success('Sovereign Profile Created! Redirecting to your Visa Tracker...');
+      setTimeout(() => navigate(from || '/dashboard'), 1400);
+    } catch (error) {
+      toast.error(error.message || 'Something went wrong. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-            
-            setTimeout(() => {
-                navigate('/stepIn');
-            }, 3000);
-        }
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
+      <MainNav />
 
-        } catch (error) {
-            console.log(error);
-            toast.error(error.message || 'Something went wrong. Please try again.');
-        }
-    };
-
-    return (
-        <>
-            
-
-            <div className='flex flex-col justify-center items-center min-h-screen w-full'>
-            <MainNav/>
-          
-                <h2 className='text-4xl font-bold text-[#003366] mt-25 mb-6 text-center '>
-                    Start Your Journey With Us Now
-                </h2>
-
-                <motion.div
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.5 }}
-                    className='flex w-full max-w-4xl bg-white rounded-xl shadow-lg overflow-hidden mb-8 h-150'
-                >
-               
-                    <div className='hidden lg:block w-1/2 h-full'>
-                        <img
-                            src={enroll}
-                            alt="Enroll"
-                            className='w-full h-full object-cover '
-                        />
-                    </div>
-
-      
-                    <div className='w-full lg:w-1/2 p-4 '>
-                        <form onSubmit={handleSubmit} className='space-y-4'>
-                            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                                <motion.div
-                                    initial={{ opacity: 0, x: -20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: 0.2 }}
-                                >
-                                    <input
-                                        type="text"
-                                        name="firstname"
-                                        placeholder='First Name'
-                                        onChange={handleInputChange}
-                                        className='p-3 bg-gray-100 focus:outline-none rounded-lg w-full'
-                                        value={input.firstname}
-                                        required
-                                    />
-                                </motion.div>
-                                <motion.div
-                                    initial={{ opacity: 0, x: 20 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: 0.3 }}
-                                >
-                                    <input
-                                        type="text"
-                                        name="lastname"
-                                        placeholder='Last Name'
-                                        onChange={handleInputChange}
-                                        className='p-3 bg-gray-100 focus:outline-none rounded-lg w-full'
-                                        value={input.lastname}
-                                        required
-                                    />
-                                </motion.div>
-                            </div>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.4 }}
-                            >
-                                <input
-                                    type="email"
-                                    name="email"
-                                    placeholder='Email'
-                                    onChange={handleInputChange}
-                                    className='p-3 bg-gray-100 focus:outline-none rounded-lg w-full'
-                                    value={input.email}
-                                    required
-                                />
-                            </motion.div>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.5 }}
-                            >
-                                <input
-                                    type="tel"
-                                    name="phonenumber"
-                                    placeholder='Phone Number'
-                                    onChange={handleInputChange}
-                                    className='p-3 bg-gray-100 focus:outline-none rounded-lg w-full'
-                                    value={input.phonenumber}
-                                    required
-                                />
-                            </motion.div>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.6 }}
-                            >
-                                <input
-                                    type="text"
-                                    name="countryresidence"
-                                    placeholder='Country of Residence'
-                                    onChange={handleInputChange}
-                                    className='p-3 bg-gray-100 focus:outline-none rounded-lg w-full'
-                                    value={input.countryresidence}
-                                    required
-                                />
-                            </motion.div>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.7 }}
-                            >
-                                   <select
-                                    name="destination"
-                                    onChange={handleInputChange}
-                                    value={input.destination}
-                                    className='p-3 bg-gray-100 focus:outline-none rounded-lg w-full text-gray-500'
-                                    required
-                                >
-                                    <option value="">Select Destination</option>
-                                    {validDestinations.map((destination) => (
-                                        <option key={destination} value={destination}>
-                                            {destination}
-                                        </option>
-                                    ))}
-                                </select>
-                            </motion.div>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.8 }}
-                            >
-                                <select
-                                    name="visaType"
-                                    onChange={handleInputChange}
-                                    value={input.visaType}
-                                    className='p-3 bg-gray-100 focus:outline-none rounded-lg w-full text-gray-500'
-                                    required
-                                >
-                                    <option value="">Select VisaType</option>
-                                    {validVisaTypes.map((visa) => (
-                                        <option  key={visa} value={visa}>
-                                            {visa}
-                                        </option>
-                                    ))}
-                                </select>
-                            </motion.div>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.9 }}
-                            >
-                                <input
-                                    type="password"
-                                    name="password"
-                                    placeholder='Password'
-                                    onChange={handleInputChange}
-                                    className='p-3 bg-gray-100 focus:outline-none rounded-lg w-full'
-                                    value={input.password}
-                                    required
-                                />
-                            </motion.div>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 1 }}
-                                className='flex items-center'
-                            >
-                                <input
-                                    type="checkbox"
-                                    name="termsAccepted"
-                                    onChange={handleInputChange}
-                                    checked={input.termsAccepted}
-                                    className='mr-3'
-                                    required
-                                />
-                                <label className='text-sm text-gray-700'>
-                                    I agree to the terms and conditions
-                                </label>
-                            </motion.div>
-
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 1.1 }}
-                            >
-                                <button
-                                    type="submit"
-                                    className='bg-[#B52721] text-white p-3 w-full rounded-lg hover:bg-[#003366] transition duration-300 cursor-pointer'
-                                >
-                                    Submit
-                                </button>
-                            </motion.div>
-                        </form>
-
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 1.2 }}
-                            className='mt-4 text-center'
-                        >
-                            <p className='text-sm text-gray-700'>
-                                Already have an account?{' '}
-                                <a href="/stepIn" className='text-[#B52721] underline'>
-                                    StepIn
-                                </a>
-                            </p>
-                        </motion.div>
-                    </div>
-                    
-                </motion.div>
-                
-                <ToastContainer position="top-right" style={{ top: '70px' }} autoClose={3000} />
-                
-                <Footer className="w-full" />
+      <main className="flex-grow pt-28 pb-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+          className="w-full max-w-5xl bg-white rounded-3xl shadow-2xl border border-[#D4AF37]/40 overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+        >
+          {/* Left Executive Panel */}
+          <div className="lg:col-span-5 relative royal-gradient text-white p-8 flex flex-col justify-between">
+            <img
+              src={enrollImg}
+              alt="Enroll"
+              className="absolute inset-0 w-full h-full object-cover opacity-20"
+            />
+            <div className="relative z-10">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-[#D4AF37]/50 text-[#F3D97D] text-xs font-bold uppercase tracking-widest mb-4">
+                <Crown className="w-3.5 h-3.5" /> Client Enrollment
+              </span>
+              <h2 className="text-3xl font-bold leading-snug">
+                Begin Your <span className="text-[#F3D97D]">Sovereign Visa</span> Journey
+              </h2>
+              <p className="text-sm text-slate-300 mt-3 leading-relaxed">
+                Unlock your 9-stage live Visa Tracker, encrypted Document Vault, 1-on-1 consultations, and interactive exam coaching.
+              </p>
             </div>
-            
-        </>
-    );
+
+            <div className="relative z-10 mt-8 space-y-3 text-xs text-slate-200 bg-white/5 border border-white/10 rounded-2xl p-4">
+              <p className="flex items-center gap-2 font-semibold text-[#F3D97D]">
+                <ShieldCheck className="w-4 h-4" /> Instant Benefits Upon Enrollment
+              </p>
+              <p>• Step 1 automatically marked complete</p>
+              <p>• Personalized document checklist unlocked</p>
+              <p>• Priority consultation booking enabled</p>
+            </div>
+          </div>
+
+          {/* Right Form */}
+          <div className="lg:col-span-7 p-6 sm:p-10">
+            <h3 className="text-2xl font-bold text-[#0B1D3A] font-editorial mb-1">
+              Create Your Applicant Account
+            </h3>
+            <p className="text-sm text-slate-500 mb-6">
+              All fields are encrypted and synced with your live visa case file.
+            </p>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input
+                  type="text"
+                  name="firstname"
+                  placeholder="First Name"
+                  onChange={handleInputChange}
+                  value={input.firstname}
+                  className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                  required
+                />
+                <input
+                  type="text"
+                  name="lastname"
+                  placeholder="Last Name"
+                  onChange={handleInputChange}
+                  value={input.lastname}
+                  className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="Email Address"
+                  onChange={handleInputChange}
+                  value={input.email}
+                  className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                  required
+                />
+                <input
+                  type="tel"
+                  name="phonenumber"
+                  placeholder="10-digit Phone Number"
+                  onChange={handleInputChange}
+                  value={input.phonenumber}
+                  className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                  required
+                />
+              </div>
+
+              <input
+                type="text"
+                name="countryresidence"
+                placeholder="Country of Current Residence (e.g., India)"
+                onChange={handleInputChange}
+                value={input.countryresidence}
+                className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                required
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <select
+                  name="destination"
+                  onChange={handleInputChange}
+                  value={input.destination}
+                  className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                  required
+                >
+                  <option value="">Target Destination</option>
+                  {validDestinations.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  name="visaType"
+                  onChange={handleInputChange}
+                  value={input.visaType}
+                  className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                  required
+                >
+                  <option value="">Visa Category</option>
+                  {validVisaTypes.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <input
+                type="password"
+                name="password"
+                placeholder="Create Strong Password"
+                onChange={handleInputChange}
+                value={input.password}
+                className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm w-full focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+                required
+              />
+
+              <label className="flex items-center gap-2.5 text-xs text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="termsAccepted"
+                  onChange={handleInputChange}
+                  checked={input.termsAccepted}
+                  className="w-4 h-4 accent-[#0B1D3A]"
+                  required
+                />
+                I agree to the AspireAbroad Terms of Service & Privacy Standards
+              </label>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full py-3.5 rounded-xl royal-gradient text-[#F3D97D] font-bold text-sm hover:brightness-110 transition flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-60"
+              >
+                {submitting ? 'Creating Account...' : 'Enroll & Open Dashboard'}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+
+            <p className="mt-5 text-center text-sm text-slate-600">
+              Already enrolled?{' '}
+              <Link to="/stepIn" className="text-[#9E1B24] font-bold hover:underline">
+                Step In Here
+              </Link>
+            </p>
+          </div>
+        </motion.div>
+      </main>
+
+      <ToastContainer position="top-right" style={{ top: '85px' }} autoClose={3000} />
+      <Footer />
+    </div>
+  );
 };
 
 export default Enroll;

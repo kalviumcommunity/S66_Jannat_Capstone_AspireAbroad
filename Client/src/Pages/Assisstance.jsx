@@ -636,11 +636,19 @@ const accommodationsData = [
   },
 ]
 
+const FALLBACK_STAY_IMAGE =
+  'https://images.unsplash.com/photo-1560448070-c0c03deeb83f?auto=format&fit=crop&w=900&q=80';
+
 const Assistance = () => {
   const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchResults, setSearchResults] = useState([]);
+  const [maxPrice, setMaxPrice] = useState(2500);
+  const [selectedStay, setSelectedStay] = useState(null);
+  const [inquirySent, setInquirySent] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   const countries = ['Canada', 'Australia', 'UK', 'USA'];
   const citiesByCountry = {
@@ -650,141 +658,208 @@ const Assistance = () => {
     USA: ['New York', 'Los Angeles', 'Chicago', 'Houston'],
   };
 
-  const handleSearch = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      const results = accommodationsData.filter(acc => {
-        if (country && acc.country !== country) return false;
-        if (city && acc.city !== city) return false;
-        return true;
-      });
-      setSearchResults(results);
-      setIsLoading(false);
-    }, 500);
-  };
+  const filteredStays = accommodationsData
+    .filter((acc) => {
+      if (country && acc.country !== country) return false;
+      if (city && acc.city !== city) return false;
+      if (acc.price > maxPrice) return false;
+      return true;
+    })
+    .slice(0, 18);
 
   const handleReset = () => {
     setCountry('');
     setCity('');
-    setSearchResults([]);
+    setMaxPrice(2500);
   };
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5]">
+      <MainNav />
 
-        <div
-  className="absolute inset-0 bg-cover bg-center opacity-50"
-  style={{ backgroundImage: `url(${globe})`, backgroundPosition: '50% 9%' }}
-></div>
-                <div className='relative z-10'>
+      <section className="royal-gradient pt-32 pb-16 px-4 sm:px-6 text-center text-white border-b border-[#D4AF37]/30">
+        <span className="inline-block px-3.5 py-1 rounded-full bg-white/10 border border-[#D4AF37]/40 text-[#F3D97D] text-xs font-bold uppercase tracking-widest mb-3">
+          Global Housing Concierge
+        </span>
+        <h1 className="text-3xl sm:text-5xl font-bold">
+          Explore Stays That Fit Your Journey
+        </h1>
+        <p className="text-slate-300 text-sm sm:text-base mt-2 max-w-2xl mx-auto">
+          Verified student residences, shared suites, and city apartments across Canada, Australia, the UK, and the USA.
+        </p>
+      </section>
 
-        <MainNav/>
-      <div className="w-full max-w-6xl mx-auto flex-grow px-6 py-12 flex flex-col mt-12">
-
-        {/* Header */}
-        <div className="text-center mb-10">
-          <h2 className="text-4xl font-extrabold text-[#003366] mb-2">Explore Stays That Fit Your Journey Perfectly</h2>
-          <p className="text-lg text-black">Search accommodations worldwide</p>
-        </div>
-
+      <main className="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 -mt-6 pb-16 space-y-10 relative z-10">
         {/* Filters */}
-        <div className="bg-white rounded-xl shadow-lg p-6 mb-10">
-          <div className="flex flex-col sm:flex-row sm:space-x-4 space-y-4 sm:space-y-0 mb-6">
-            <select
-              value={country}
-              onChange={e => {
-                  setCountry(e.target.value);
-                  setCity('');
-                }}
-                className="flex-1 p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 transition"
-                >
-              <option value="">Select Country</option>
-              {countries.map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+        <div className="bg-white rounded-2xl shadow-xl border border-[#D4AF37]/40 p-5 grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+          <select
+            value={country}
+            onChange={(e) => {
+              setCountry(e.target.value);
+              setCity('');
+            }}
+            className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+          >
+            <option value="">All Countries</option>
+            {countries.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
 
-            <select
-              value={city}
-              onChange={e => setCity(e.target.value)}
-              disabled={!country}
-              className="flex-1 p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400 transition disabled:bg-gray-100"
-              >
-              <option value="">Select City</option>
-              {country && citiesByCountry[country].map(c => <option key={c} value={c}>{c}</option>)}
-            </select>
+          <select
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            disabled={!country}
+            className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+          >
+            <option value="">All Cities</option>
+            {country &&
+              citiesByCountry[country].map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+          </select>
+
+          <div>
+            <div className="flex justify-between text-xs font-bold text-[#0B1D3A] mb-1">
+              <span>Max Monthly Budget</span>
+              <span className="text-[#9E1B24]">${maxPrice}/mo</span>
+            </div>
+            <input
+              type="range"
+              min={600}
+              max={2500}
+              step={50}
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(Number(e.target.value))}
+              className="w-full accent-[#0B1D3A] cursor-pointer"
+            />
           </div>
-          <div className="flex space-x-4">
-            <button
-              onClick={handleReset}
-              className="flex-1 py-3 bg-gray-200 rounded-lg text-gray-700 font-medium hover:bg-gray-300 transition"
-              >
-              Reset
-            </button>
-            <button
-              onClick={handleSearch}
-              disabled={isLoading}
-              className="flex-1 py-3 bg-[#003366] rounded-lg text-white font-medium hover:bg-[#B52721] transition disabled:bg-blue-400"
-              >
-              {isLoading ? 'Searching...' : 'Search'}
-            </button>
-          </div>
+
+          <button
+            onClick={handleReset}
+            className="py-3 px-4 rounded-xl border border-slate-300 text-sm font-bold text-[#0B1D3A] hover:bg-slate-50 transition cursor-pointer"
+          >
+            Reset Filters ({filteredStays.length} shown)
+          </button>
         </div>
 
-
-        <div className="flex-1 flex flex-col">
-          {isLoading ? (
-              <div className="flex-grow flex items-center justify-center">
-              <div className="animate-spin h-12 w-12 border-4 border-[#003366] border-t-transparent rounded-full"></div>
-            </div>
-          ) : searchResults.length > 0 ? (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 mb-10">
-              {searchResults.map(acc => (
-                  <div
-                  key={acc.id}
-                  className="bg-white rounded-xl shadow-md hover:shadow-xl transition overflow-hidden flex flex-col"
-                  >
-                  <div className="h-48 relative">
-                    <img
-                      src={acc.image}
-                      alt={`${acc.type} in ${acc.city}`}
-                      className="w-full h-full object-cover"
-                      />
-                    <span className="absolute top-3 right-3 bg-[#B52721] text-white px-3 py-1 rounded-full text-sm font-semibold">
-                      {acc.rating} ★
-                    </span>
+        {/* Results */}
+        {filteredStays.length > 0 ? (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredStays.map((acc, idx) => (
+              <div
+                key={`${acc.id}-${acc.city}-${idx}`}
+                className="bg-white rounded-3xl border border-[#D4AF37]/30 shadow-lg hover:shadow-2xl hover:-translate-y-1 transition-all overflow-hidden flex flex-col"
+              >
+                <div className="h-48 relative bg-slate-200">
+                  <img
+                    src={acc.image}
+                    alt={`${acc.type} in ${acc.city}`}
+                    onError={(e) => {
+                      e.currentTarget.src = FALLBACK_STAY_IMAGE;
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute top-3 right-3 bg-[#071327]/90 border border-[#D4AF37]/50 text-[#F3D97D] px-3 py-1 rounded-full text-xs font-bold">
+                    {acc.rating} ★
+                  </span>
+                </div>
+                <div className="p-5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold text-[#0B1D3A]">
+                      {acc.city}, {acc.country}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">{acc.type}</p>
                   </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <h3 className="text-xl font-bold text-gray-800">{acc.city}, {acc.country}</h3>
-                      <p className="text-gray-500">{acc.type}</p>
-                    </div>
-                    <div className="mt-4 flex items-center justify-between">
-                      <span className="text-2xl font-extrabold text-[#003366]">${acc.price}<span className="text-base font-normal text-gray-500">/mo</span></span>
-                      <button className="px-4 py-2 bg-[#003366] cursor-pointer text-white rounded-lg hover:bg-[#B52721] transition">
-                        View
-                      </button>
-                    </div>
+                  <div className="mt-5 flex items-center justify-between pt-3 border-t border-slate-100">
+                    <span className="text-2xl font-extrabold text-[#0B1D3A]">
+                      ${acc.price}
+                      <span className="text-xs font-normal text-slate-500">/mo</span>
+                    </span>
+                    <button
+                      onClick={() => {
+                        setSelectedStay(acc);
+                        setInquirySent(false);
+                      }}
+                      className="px-4 py-2 rounded-xl royal-gradient text-[#F3D97D] text-xs font-bold hover:brightness-110 transition cursor-pointer"
+                    >
+                      View & Inquire
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-              <div className="flex-grow flex items-center justify-center">
-              <p className="text-[#B52721] italic">No accommodations found. Adjust your filters and try again!</p>
-            </div>
-          )}
-        </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl p-10 text-center border border-slate-200">
+            <p className="text-slate-600 text-sm">
+              No stays matched those filters. Try raising the monthly budget or resetting filters.
+            </p>
+          </div>
+        )}
 
         {/* Tips Section */}
-        <div className="mt-12 py-8 rounded-xl bg-white shadow-lg">
-          <h2 className="text-3xl text-center font-bold text-[#003366] mb-6">
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#D4AF37]/30 shadow-lg">
+          <h2 className="text-2xl sm:text-3xl text-center font-bold text-[#0B1D3A] mb-6">
             Accommodation Tips by Country
           </h2>
           <Tips selectedCountry={country} />
         </div>
+      </main>
 
-      </div>
-      <Footer/>
+      {/* Stay Detail Modal */}
+      {selectedStay && (
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden border border-[#D4AF37]/50 shadow-2xl">
+            <div className="relative h-48 bg-slate-200">
+              <img
+                src={selectedStay.image}
+                alt={selectedStay.city}
+                onError={(e) => {
+                  e.currentTarget.src = FALLBACK_STAY_IMAGE;
+                }}
+                className="w-full h-full object-cover"
+              />
+              <button
+                onClick={() => setSelectedStay(null)}
+                className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-xs font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-[#9E1B24]">
+                  {selectedStay.type} • {selectedStay.rating} ★
+                </span>
+                <h3 className="text-xl font-bold text-[#0B1D3A]">
+                  {selectedStay.city}, {selectedStay.country}
+                </h3>
+                <p className="text-lg font-extrabold text-[#0B1D3A] mt-1">
+                  ${selectedStay.price} / month
+                </p>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Includes concierge lease verification, student/work-permit friendly deposit guidance, and proximity check to major transit & campuses.
+              </p>
+              {inquirySent ? (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold text-center">
+                  ✓ Housing Concierge Request Logged! Our arrival team will reach out shortly.
+                </div>
+              ) : (
+                <button
+                  onClick={() => setInquirySent(true)}
+                  className="w-full py-3 rounded-xl royal-gradient text-[#F3D97D] font-bold text-sm hover:brightness-110 transition cursor-pointer"
+                >
+                  Request Housing Concierge Hold
+                </button>
+              )}
+            </div>
           </div>
+        </div>
+      )}
+
+      <Footer />
     </div>
   );
 };
