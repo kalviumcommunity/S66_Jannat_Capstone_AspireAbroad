@@ -23,6 +23,35 @@ The platform serves as a one-stop solution for users seeking guidance on differe
 - **Dual Portal System:** Separate dashboards for users and administrators to manage applications and data efficiently.
 - **Real-Time Visa Tracking:** Track visa application progress from submission to approval.
 
+## Generative AI (GenAI) Integration
+
+AspireAbroad uses Generative AI in two places — a student-facing concierge bot powered by Google Gemini, and an admin-side AI visa summary report. Both work from the applicant's **live application data** in the platform, with strict safety guardrails.
+
+### 1. Royal Visa Concierge — Gemini-Powered Chatbot
+
+- **Model & access:** Google Gemini (`gemini-3.5-flash-lite`, configurable via the `GEMINI_MODEL` env var). It is called from the **backend only** — the API key (`GEMINI_API_KEY`) lives in the server's `.env` and is never exposed to the frontend.
+- **Where it runs:** `POST /concierge/chat` powers the floating Royal Visa Concierge widget on every page, and the Socket.IO live chat on `/chat` uses the same AI engine (`Backend/utils/concierge.js`), including short conversation history for follow-up questions.
+- **Strict topic guardrail:** The bot answers **only** questions about visas & immigration (Study / Work / Tourist / PR for Australia, Canada, UK & USA, documents, IELTS/PTE, universities, fees, application tracking), **accommodation** abroad (student housing, rent, homestay, living costs) and **flights** (booking timing, airports, baggage, travel preparation). A keyword-based topic gate runs before any AI call, and the Gemini system prompt repeats the same restriction.
+- **Off-topic handling:** For any irrelevant question, the bot introduces itself — *"I'm the AspireAbroad Royal Visa Concierge…"* — declines that topic, and directs the user to the AspireAbroad team at **+91 9815220961** / cshsjannat2987@gmail.com. The same team-contact fallback is given in the system prompt for any problem the bot cannot resolve (payment issues, complaints, case-specific trouble).
+- **Reliability:** If Gemini is unreachable, automatic fallback to alternate models and built-in fallback answers keep the concierge responding instead of failing.
+
+### 2. AI Visa Summary Report (Admin → User Dashboard)
+
+- In the Admin Command Center, every applicant card has an **AI Visa Summary** panel. Clicking **Generate with AI** summarises what is happening right now in that application — milestone progress from the 9-stage tracker, each shortlisted university's call status (including offers received, selection and rejections), the selected university, uploaded documents and upcoming appointments — and drafts a report with a headline and "what happens next" actions.
+- The summary starts as a **draft**: the admin can edit it, and it becomes visible on the user's dashboard **only after pressing "Send to User Dashboard"**, where it appears in the **Visa Summary Report** section. Admins can regenerate, re-send or delete a summary at any time.
+- This generator runs on the backend from live MongoDB application data (`Backend/utils/visaSummary.js`), so every report reflects the current status without any extra AI cost.
+
+### GenAI Flow
+
+```
+User question ──► Topic gate ──► Off-topic? ──► Polite refusal + team contact (+91 9815220961)
+                     │
+                     └─► On-topic ──► Gemini (system prompt: visa / accommodation / flights only)
+                                      ──► Answer in widget & live chat (built-in fallback if API is down)
+Admin clicks "Generate with AI" ──► Summary drafted from live steps, universities, documents & appointments
+                                  ──► Admin edits ──► "Send" ──► Visible in user's Visa Summary Report
+```
+
 ## Tech Stack
 
 ### Frontend
