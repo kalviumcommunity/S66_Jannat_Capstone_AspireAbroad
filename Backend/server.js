@@ -36,15 +36,33 @@ const cloudinary=require('./middleware/cloudinary')
 
 const app = express();
 
+const ALLOWED_ORIGINS = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5173",
+  "https://jannat-aspireabroad.netlify.app",
+  "https://resonant-kangaroo-7b36ee.netlify.app",
+  "https://aspireabroad-7mva.vercel.app",
+  ...(process.env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+];
+
+const ALLOWED_ORIGIN_PATTERNS = [
+  /^https:\/\/[a-z0-9.-]+\.vercel\.app$/i,
+  /^https:\/\/[a-z0-9.-]+\.netlify\.app$/i,
+];
+
+const isOriginAllowed = (origin) =>
+  !origin ||
+  ALLOWED_ORIGINS.includes(origin) ||
+  ALLOWED_ORIGIN_PATTERNS.some((pattern) => pattern.test(origin));
+
+const corsOrigin = (origin, callback) => callback(null, isOriginAllowed(origin));
 
 app.use(cors({
-  origin: [
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://127.0.0.1:5173",
-    "https://jannat-aspireabroad.netlify.app",
-    "https://resonant-kangaroo-7b36ee.netlify.app"
-  ],
+  origin: corsOrigin,
   credentials: true
 }));
 
@@ -159,13 +177,7 @@ app.get('/user-documents/:userID', authenticate, async (req, res) => {
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: [
-      "http://localhost:5173",
-      "http://localhost:5174",
-      "http://127.0.0.1:5173",
-      "https://jannat-aspireabroad.netlify.app",
-      "https://resonant-kangaroo-7b36ee.netlify.app"
-    ],
+    origin: corsOrigin,
     methods: ["GET", "POST"],
     credentials: true,
   },
