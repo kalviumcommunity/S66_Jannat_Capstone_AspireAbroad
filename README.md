@@ -65,7 +65,7 @@ The platform serves as a one-stop solution for users seeking guidance on differe
 [https://jannat-aspireabroad.onrender.com](https://jannat-aspireabroad.onrender.com)
 
 ### Frontend
-[https://jannat-aspireabroad.netlify.app]((https://aspireabroad-7mva.vercel.app/))
+[https://jannat-aspireabroad.netlify.app](https://aspireabroad-7mva.vercel.app/)
 
 ---
 
