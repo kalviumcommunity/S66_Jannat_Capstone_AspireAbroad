@@ -3,7 +3,8 @@ import io from 'socket.io-client';
 import MainNav from '../components/MainNav';
 import Footer from '../components/Footer';
 import { API_BASE_URL } from '../config/api';
-import { Send, Crown, ShieldCheck, Sparkles } from 'lucide-react';
+import { CONCIERGE_CONTACT } from '../config/concierge';
+import { Send, Crown, ShieldCheck, Sparkles, Phone } from 'lucide-react';
 
 const socket = io(API_BASE_URL);
 
@@ -12,6 +13,8 @@ const quickTopics = [
   'IELTS score for Australia Study?',
   'What documents do I upload?',
   'How much is the consultation fee?',
+  'Student accommodation in Canada?',
+  'When should I book my flight?',
 ];
 
 function ChatApp() {
@@ -20,8 +23,8 @@ function ChatApp() {
   const [chat, setChat] = useState([
     {
       sender: 'Counselor',
-      role: 'Senior Visa Advisor',
-      message: 'Welcome to AspireAbroad Live Concierge! Select a topic or ask any question regarding visas, documents, or exams.',
+      role: 'Royal Visa Concierge',
+      message: `Welcome to the AspireAbroad Royal Visa Concierge! I'm an AI agent — I can answer questions on visas, accommodation and flights for Australia, Canada, the UK & USA. For any other topic or any problem, our team is at ${CONCIERGE_CONTACT.phone}.`,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -67,14 +70,14 @@ function ChatApp() {
               </span>
               <h1 className="text-2xl font-bold mb-2">Advisor Concierge</h1>
               <p className="text-xs text-slate-300 leading-relaxed mb-6">
-                Real-time encrypted messaging with instant visa policy guidance.
+                AI concierge for visas, accommodation & flights — instant guidance, 24/7.
               </p>
 
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#D4AF37] mb-2">
                 Select Inquiry Desk
               </p>
               <div className="space-y-2">
-                {['General Advisory', 'PR & Express Entry', 'Study & Universities', 'Document Vault'].map(
+                {['General Advisory', 'PR & Express Entry', 'Study & Universities', 'Flights & Accommodation', 'Document Vault'].map(
                   (t) => (
                     <button
                       key={t}
@@ -92,9 +95,17 @@ function ChatApp() {
               </div>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-white/10 text-[11px] text-slate-300 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Counselor Online • Avg reply &lt; 1s</span>
+            <div className="mt-6 pt-4 border-t border-white/10 text-[11px] text-slate-300 space-y-2">
+              <p className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>AI Concierge Online • Visa, stay & flights only</span>
+              </p>
+              <a
+                href={`tel:${CONCIERGE_CONTACT.phone.replace(/\s+/g, '')}`}
+                className="flex items-center gap-2 font-bold text-[#F3D97D] hover:underline"
+              >
+                <Phone className="w-4 h-4 shrink-0" /> Any problem? Call our team: {CONCIERGE_CONTACT.phone}
+              </a>
             </div>
           </div>
 
@@ -128,7 +139,7 @@ function ChatApp() {
                       <p className="text-[10px] uppercase tracking-wider font-bold mb-1 text-[#D4AF37]">
                         {isCounselor ? c.role || 'Senior Advisor' : `You • ${c.topic || topic}`}
                       </p>
-                      <p className="leading-relaxed">{c.message}</p>
+                      <p className="leading-relaxed whitespace-pre-wrap">{c.message}</p>
                       <p className="text-[10px] opacity-60 mt-1 text-right">{c.time}</p>
                     </div>
                   </div>

@@ -19,6 +19,8 @@ const colleges = require('./routes/CollegesRoutes');
 const payment = require('./routes/paypal');
 const blog = require('./routes/BlogRouter');
 const appointment = require('./routes/Appointment');
+const concierge = require('./routes/ConciergeRoutes');
+const { getBotReply } = require('./utils/concierge');
 const Document = require('./models/documents.model');
 const authenticate = require('./middleware/authenticate');
 const cloudinary=require('./middleware/cloudinary')
@@ -66,6 +68,7 @@ app.use('/', colleges);
 app.use('/', payment);
 app.use('/', blog);
 app.use('/', appointment);
+app.use('/concierge', concierge);
 
 
 app.post('/upload-documents', authenticate, async (req, res) => {
@@ -168,39 +171,23 @@ const io = new Server(server, {
   },
 });
 
-const getCounselorReply = (text = '') => {
-  const q = text.toLowerCase();
-  if (q.includes('ielts') || q.includes('pte') || q.includes('toefl') || q.includes('exam')) {
-    return 'For most Study & Skilled PR routes, we recommend IELTS 6.5+ (or PTE 58+) for study and CLB 9 / IELTS 8-7-7-7 for Express Entry PR. Try our interactive Exam Prep Studio at /preparation!';
-  }
-  if (q.includes('document') || q.includes('passport') || q.includes('sop') || q.includes('upload')) {
-    return 'You can securely upload and replace your Passport, SOP, Financial Proof, and transcripts anytime in your Document Vault (/profile), and track review milestones on your Dashboard.';
-  }
-  if (q.includes('fee') || q.includes('cost') || q.includes('pay') || q.includes('price')) {
-    return 'Consultation packages start at $10 USD via our Payment Portal (/payment). Completing payment automatically marks Step 2 on your Visa Tracker!';
-  }
-  if (q.includes('canada') || q.includes('australia') || q.includes('uk') || q.includes('usa') || q.includes('pr')) {
-    return 'We specialize in Australia, Canada, UK, and USA across Tourist, Study, Work, and Permanent Residency. Use the Eligibility & CRS Calculator on the Home page or book a 1-on-1 session at /appointment.';
-  }
-  return 'Thank you for reaching out to AspireAbroad Concierge! A senior immigration advisor has received your inquiry. Meanwhile, you can check your live milestones in /dashboard or book a consultation at /appointment.';
-};
-
 io.on('connection', (socket) => {
   console.log('New client connected:', socket.id);
 
-  socket.on('send_message', (data) => {
+  socket.on('send_message', async (data) => {
     io.emit('receive_message', data);
 
     if (data?.sender !== 'Counselor') {
-      setTimeout(() => {
-        io.emit('receive_message', {
-          sender: 'Counselor',
-          role: 'Senior Visa Advisor',
-          message: getCounselorReply(data?.message),
-          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          topic: data?.topic || 'General',
-        });
-      }, 650);
+      const result = await getBotReply(data?.message || '');
+      io.emit('receive_message', {
+        sender: 'Counselor',
+        role: 'Royal Visa Concierge',
+        message: result.answer,
+        onTopic: result.onTopic,
+        contact: result.contact,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        topic: data?.topic || 'General',
+      });
     }
   });
 
